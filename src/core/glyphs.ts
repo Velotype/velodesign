@@ -120,9 +120,10 @@ export function iconElement(icon: Icon, label?: string): SVGSVGElement {
 export function glyphElement(icon: Icon, scale: number): SVGSVGElement {
     const svg = iconElement(icon)
     // Only the scale is inline - the height it makes is the stylesheet's, so a component can
-    // still resize a glyph in one place (a dialog's corner) with an ordinary rule
+    // still resize a glyph in one place (a dialog's corner) with an ordinary rule. Set through
+    // CSSOM, never a style attribute, which a page's Content-Security-Policy may refuse
     if (scale !== 1) {
-        setAttributeHelper(svg, "style", `--vtd-icon-scale:${scale}`)
+        svg.style.setProperty("--vtd-icon-scale", String(scale))
     }
     return svg
 }
