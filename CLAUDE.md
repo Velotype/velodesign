@@ -1247,6 +1247,11 @@ bundle, where a JS comment is dropped by the minifier. In a stylesheet, end the 
 line and put the comment between the parts, as `core/theme.ts`'s reset does for
 `interpolate-size` and `text-wrap:pretty`; the minifier joins the parts back into one string.
 
+**A security feature may be newly available.** The rule keeps every reader's experience the same,
+so it binds what people use. A protection that a browser without it simply ignores - Trusted
+Types, a newer CSP directive - holds nobody's page back, so it may be used once Baseline "newly
+available", marked `// baseline-ok: security - <what happens without it>`.
+
 **`deno task check-baseline` enforces it, in CI.** It runs `jsr:@velotype/velobaseline`, pinned
 to a version, over `src/` and `showcase/src/`: one deny-list, shared by every Velotype repository,
 of features that are tempting and not widely available yet - anchor positioning, `@scope`,
