@@ -2,6 +2,7 @@
 /** @jsx h */
 import { h } from "../core/jsx.ts"
 import {Component, passthroughAttrsToElement} from "../core/velotype.ts"
+import { pageLocale } from "../core/locale.ts"
 import { mountStyles } from "../core/styles.ts"
 import type { IdAttr, RenderableElements, StylePassthroughAttrs } from "../core/velotype.ts"
 import { Button } from "../form/button.tsx"
@@ -246,7 +247,7 @@ cursor:pointer;
         const today = new Date()
         const {start, end} = this.#range
 
-        this.#titleEl.textContent = this.#viewDate.toLocaleDateString(undefined, {month: "long", year: "numeric"})
+        this.#titleEl.textContent = this.#viewDate.toLocaleDateString(pageLocale(), {month: "long", year: "numeric"})
 
         const days = Array.from({length: 42}, (_, i) => new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i))
         const weeks = Array.from({length: 6}, (_, i) => days.slice(i * 7, i * 7 + 7))

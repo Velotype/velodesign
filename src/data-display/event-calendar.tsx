@@ -2,6 +2,7 @@
 /** @jsx h */
 import { h } from "../core/jsx.ts"
 import {Component, passthroughAttrsToElement} from "../core/velotype.ts"
+import { pageLocale } from "../core/locale.ts"
 import { mountStyles } from "../core/styles.ts"
 import type { IdAttr, RenderableElements, StylePassthroughAttrs } from "../core/velotype.ts"
 import { Button } from "../form/button.tsx"
@@ -99,7 +100,7 @@ function isoDay(date: Date): string {
  * The new month pushes the old one along as `Calendar`'s does (`core/motion.ts`'s `pushView`): in
  * the grid the days travel one row's width and the weekday row stays put, in the list each day's
  * row travels its own width - both layouts are on the page, so each piece is told its own.
- * Weekday names and the title come from `Intl`, in the reader's locale, so nothing here is English.
+ * Weekday names and the title come from `Intl`, in the page's language (`core/locale.ts`), so nothing here is English.
  */
 export class EventCalendar extends Component<EventCalendarAttrsType> {
     #attrs: EventCalendarAttrsType
@@ -269,13 +270,13 @@ export class EventCalendar extends Component<EventCalendarAttrsType> {
             : Array.from({length: Math.ceil((offset + daysInMonth) / 7) * 7}, (_, i) => new Date(year, month, 1 - offset + i))
         this.#titleText.nodeValue = weeksMode
             ? monthSpanTitle(days[0], days[days.length - 1])
-            : this.#viewDate.toLocaleDateString(undefined, {month: "long", year: "numeric"})
+            : this.#viewDate.toLocaleDateString(pageLocale(), {month: "long", year: "numeric"})
         // With `weeks`, the day a month starts on, and the first on screen, say which month
         const dateText = (d: Date) => weeksMode && (d.getDate() === 1 || d === days[0])
-            ? d.toLocaleDateString(undefined, {month: "short", day: "numeric"})
+            ? d.toLocaleDateString(pageLocale(), {month: "short", day: "numeric"})
             : String(d.getDate())
         const inView = (d: Date) => weeksMode || d.getMonth() === month
-        const weekdayName = (d: Date, style: "short" | "long") => d.toLocaleDateString(undefined, {weekday: style})
+        const weekdayName = (d: Date, style: "short" | "long") => d.toLocaleDateString(pageLocale(), {weekday: style})
 
         const grid = <div class="vtd-event-calendar-grid">
             {days.slice(0, 7).map(d => <div class="vtd-event-calendar-weekday" aria-hidden="true">{weekdayName(d, "short")}</div>)}
@@ -283,7 +284,7 @@ export class EventCalendar extends Component<EventCalendarAttrsType> {
                 const events = byDay.get(dayKey(day)) ?? []
                 const outside = !inView(day)
                 const cell: HTMLDivElement = <div class={`vtd-event-calendar-day${outside ? " vtd-event-calendar-day-outside" : ""}${dayKey(day) === today ? " vtd-event-calendar-day-today" : ""}`}>
-                    <time class="vtd-event-calendar-date" datetime={isoDay(day)} aria-label={day.toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}>{dateText(day)}</time>
+                    <time class="vtd-event-calendar-date" datetime={isoDay(day)} aria-label={day.toLocaleDateString(pageLocale(), {weekday: "long", month: "long", day: "numeric"})}>{dateText(day)}</time>
                     {events.length > 0 ? <ul class="vtd-event-calendar-events">{events.map((e, i) => this.#event(e, i >= maxPerDay))}</ul> : null}
                     {events.length > maxPerDay
                         ? <button type="button" class="vtd-event-calendar-more" onClick={() => cell.classList.add("vtd-event-calendar-day-expanded")}>
@@ -300,7 +301,7 @@ export class EventCalendar extends Component<EventCalendarAttrsType> {
             {listed.map(day => <li class={`vtd-event-calendar-list-day${dayKey(day) === today ? " vtd-event-calendar-day-today" : ""}`}>
                 <div>
                     <span class="vtd-event-calendar-list-weekday" aria-hidden="true">{weekdayName(day, "short")}</span>
-                    <time class="vtd-event-calendar-date" datetime={isoDay(day)} aria-label={day.toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric"})}>{day.getDate()}</time>
+                    <time class="vtd-event-calendar-date" datetime={isoDay(day)} aria-label={day.toLocaleDateString(pageLocale(), {weekday: "long", month: "long", day: "numeric"})}>{day.getDate()}</time>
                 </div>
                 <ul class="vtd-event-calendar-events">{(byDay.get(dayKey(day)) ?? []).map(e => this.#event(e, false))}</ul>
             </li>)}

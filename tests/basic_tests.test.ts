@@ -2329,6 +2329,20 @@ describe('basic component rendering', () => {
         assertEquals(cleared, {selected: 0, title: new Date(2026, 0, 1).toLocaleDateString(undefined, {month: "long", year: "numeric"})})
     })
 
+    itWrap("dates are written in the page's language, and in the browser's where the page names no valid one", "calendar", "#multiple-calendar", async (_selection: ElementHandle) => {
+        const titles = await page.evaluate(`(() => {
+            const scope = document.querySelector('#showcase-theme-light #multiple-calendar')
+            const next = [...scope.querySelectorAll('.vtd-calendar-header button')].at(-1)
+            return ["es", "not_a_language", ""].map(lang => {
+                document.documentElement.lang = lang
+                next.click()
+                return scope.querySelector('.vtd-calendar-title').textContent
+            })
+        })()`)
+        const title = (month: number, locale?: string) => new Date(2026, month, 1).toLocaleDateString(locale, {month: "long", year: "numeric"})
+        assertEquals(titles, [title(1, "es"), title(2), title(3)])
+    })
+
     itWrap("Calendar with weeks starts on today's week and pages within min/max", "calendar", "#weeks-calendar", async (_selection: ElementHandle) => {
         // Relative to today, so where things sit is computed in the page, the same way
         const read = `(() => {

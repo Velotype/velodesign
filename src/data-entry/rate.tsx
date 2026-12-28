@@ -2,6 +2,7 @@
 /** @jsx h */
 import { h } from "../core/jsx.ts"
 import {passthroughAttrsToElement} from "../core/velotype.ts"
+import { pageLocale } from "../core/locale.ts"
 import { mountStyles } from "../core/styles.ts"
 import { Glyphs, glyphElement } from "../core/glyphs.ts"
 import type { IdAttr, RenderableElements, FunctionComponent, StylePassthroughAttrs } from "../core/velotype.ts"
@@ -98,7 +99,7 @@ transition:color 0.1s ease-in;
             checked={attrs.value == starValue}
             disabled={attrs.disabled}
             onChange={attrs.onChange}/>)
-        inputsAndLabels.push(<label class="vtd-rate-star" for={inputId} aria-label={attrs.getStarLabel?.(starValue, count) ?? starValue.toLocaleString()}>{glyphElement(Glyphs.star, 1.1)}</label>)
+        inputsAndLabels.push(<label class="vtd-rate-star" for={inputId} aria-label={attrs.getStarLabel?.(starValue, count) ?? starValue.toLocaleString(pageLocale())}>{glyphElement(Glyphs.star, 1.1)}</label>)
     }
 
     return passthroughAttrsToElement<HTMLSpanElement>(<span class={`vtd-rate vtd-rate-${attrs.type||"warning"}${attrs.disabled?" vtd-rate-disabled":""}`} role="radiogroup">
