@@ -1044,8 +1044,8 @@ const attrTables: Record<string, AttrDoc[]> = {
     ],
     TimeAgo: [
         {name: "timestamp", type: "Date | string", required: true, description: "The moment to format, relative to now."},
-        {name: "numeric", type: '"always" | "auto"', defaultValue: '"always"', description: 'Whether to always use a number. "always" gives "1 day ago"; "auto" lets the browser say "yesterday" where the reader\'s locale has a word for it.'},
-        {name: "timeStyle", type: '"long" | "short" | "narrow"', defaultValue: '"long"', description: 'How verbose the formatted string is: "3 minutes ago", "3 min. ago", or "3m ago" - per the reader\'s locale.'},
+        {name: "numeric", type: '"always" | "auto"', defaultValue: '"always"', description: 'Whether to always use a number. "always" gives "1 day ago"; "auto" lets the browser say "yesterday" where the page\'s language has a word for it.'},
+        {name: "timeStyle", type: '"long" | "short" | "narrow"', defaultValue: '"long"', description: 'How verbose the formatted string is: "3 minutes ago", "3 min. ago", or "3m ago" - in the page\'s language.'},
     ],
     Divider: [
         {name: "orientation", type: '"horizontal" | "vertical"', defaultValue: "horizontal", description: "Direction of the line."},

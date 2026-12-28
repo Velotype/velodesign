@@ -2,6 +2,7 @@
 /** @jsx h */
 import { h } from "../core/jsx.ts"
 import {Component, passthroughAttrsToElement} from "../core/velotype.ts"
+import { pageLocale } from "../core/locale.ts"
 import { mountStyles } from "../core/styles.ts"
 import type { IdAttr, RenderableElements, StylePassthroughAttrs } from "../core/velotype.ts"
 import { Button } from "../form/button.tsx"
@@ -102,7 +103,7 @@ function isoDay(date: Date): string {
 
 /** "October – November 2026" for the days from `first` to `last`, naming the year once when it's shared */
 export function monthSpanTitle(first: Date, last: Date): string {
-    const month = (d: Date, year: boolean) => d.toLocaleDateString(undefined, year ? {month: "long", year: "numeric"} : {month: "long"})
+    const month = (d: Date, year: boolean) => d.toLocaleDateString(pageLocale(), year ? {month: "long", year: "numeric"} : {month: "long"})
     if (first.getFullYear() === last.getFullYear() && first.getMonth() === last.getMonth()) {return month(first, true)}
     return `${month(first, first.getFullYear() !== last.getFullYear())} – ${month(last, true)}`
 }
@@ -381,7 +382,7 @@ cursor:pointer;
 
         this.#titleEl.textContent = attrs.weeks
             ? monthSpanTitle(days[0], days[days.length - 1])
-            : this.#viewDate.toLocaleDateString(undefined, {month: "long", year: "numeric"})
+            : this.#viewDate.toLocaleDateString(pageLocale(), {month: "long", year: "numeric"})
         // Nothing past a bound can be picked, so there's no paging towards it
         const shownFirst = attrs.weeks ? days[0] : this.#viewDate
         const shownLast = attrs.weeks ? days[days.length - 1] : new Date(this.#viewDate.getFullYear(), month + 1, 0)
@@ -415,7 +416,7 @@ cursor:pointer;
                         tabindex={isFocusable ? 0 : -1}
                         aria-selected={selected ? "true" : "false"}
                         aria-disabled={disabled ? "true" : undefined}
-                        aria-label={`${day.toLocaleDateString(undefined, {weekday: "long", month: "long", day: "numeric", year: "numeric"})}${mark ? `, ${mark.label}` : ""}`}
+                        aria-label={`${day.toLocaleDateString(pageLocale(), {weekday: "long", month: "long", day: "numeric", year: "numeric"})}${mark ? `, ${mark.label}` : ""}`}
                         title={mark?.label}
                         data-date={isoDay(day)}
                         class={`vtd-calendar-day${outside ? " vtd-calendar-day-outside" : ""}${selected ? " vtd-calendar-day-selected" : ""}${isToday ? " vtd-calendar-day-today" : ""}${mark ? " vtd-calendar-day-marked" : ""}`}
@@ -429,7 +430,7 @@ cursor:pointer;
                                 this.#select(day, cell)
                             }
                             attrs.onSelectDate?.(day)
-                        }}>{labelMonth ? <span class="vtd-calendar-day-month" aria-hidden="true">{day.toLocaleDateString(undefined, {month: "short"})}</span> : null}{day.getDate()}</button>
+                        }}>{labelMonth ? <span class="vtd-calendar-day-month" aria-hidden="true">{day.toLocaleDateString(pageLocale(), {month: "short"})}</span> : null}{day.getDate()}</button>
                     return cell
                 })}
             </div>),

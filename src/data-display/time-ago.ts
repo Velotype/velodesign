@@ -1,3 +1,4 @@
+import { pageLocale } from "../core/locale.ts"
 import type { FunctionComponent, RenderableElements } from "../core/velotype.ts"
 
 /**
@@ -11,29 +12,31 @@ export type TimeAgoAttrsType = {
      *
      * `"always"` gives "1 day ago"; `"auto"` lets the browser say "yesterday" where its locale has
      * a word for it. Passed straight to `Intl.RelativeTimeFormat`, so which phrasings exist is the
-     * reader's locale's business and not this component's.
+     * locale's business and not this component's. The locale is the page's (`core/locale.ts`).
      */
     numeric?: "always" | "auto"
     /**
      * How verbose the formatted string is (default: `"long"`).
      *
      * `"long"` gives "3 minutes ago", `"short"` "3 min. ago", `"narrow"` "3m ago" - again per the
-     * reader's locale.
+     * locale.
      */
     timeStyle?: "long" | "short" | "narrow"
 }
 
 const rtfMap = new Map<string, Intl.RelativeTimeFormat>()
 function getRtf(numeric: "always" | "auto", style: "long" | "short" | "narrow") {
-    const rtf = rtfMap.get(numeric+"+"+style)
+    const locale = pageLocale()
+    const key = `${locale}+${numeric}+${style}`
+    const rtf = rtfMap.get(key)
     if (rtf) {
         return rtf
     } else {
-        const newRtf = new Intl.RelativeTimeFormat(undefined, {
+        const newRtf = new Intl.RelativeTimeFormat(locale, {
             numeric: numeric,
             style: style
         })
-        rtfMap.set(numeric+"+"+style,newRtf)
+        rtfMap.set(key, newRtf)
         return newRtf
     }
 }
