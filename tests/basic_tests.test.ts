@@ -719,6 +719,9 @@ describe('basic component rendering', () => {
         if (!classInfo.hasEnter) {fail("ERROR: expected enterFrom=\"right\" to apply the vtd-drawer-enter-right class, independent of placement")}
     })
 
+    /** A little longer than the library's motion, for what waits for one to end */
+    const afterMotion = () => new Promise(resolve => setTimeout(resolve, 400))
+
     itWrap("lightbox opens a thumbnail's picture on the page, and closes on a click beside it, the close button or Escape", "lightbox", "#default-lightbox", async (_selection: ElementHandle) => {
         const state = () => page.evaluate(() => {
             const dialog = document.querySelector("dialog.vtd-lightbox") as HTMLDialogElement | null
@@ -730,64 +733,112 @@ describe('basic component rendering', () => {
         await open()
         assertEquals(await state(), {open: true, src: "data:image/svg+xml", label: "Close"})
         assertEquals(await page.evaluate(() => location.href), before)
-        // A click on the picture itself leaves it open; one beside it (the dialog's own backdrop area) closes it
+        assertEquals(await page.evaluate(() => document.activeElement?.classList.contains("vtd-lightbox-close")), true)
+        // A click on the picture itself leaves it open; one beside it closes it, once it's back at its thumbnail
         await page.evaluate(() => { (document.querySelector("dialog.vtd-lightbox img") as HTMLElement).click() })
+        await afterMotion()
         assertEquals((await state()).open, true)
-        await page.evaluate(() => { (document.querySelector("dialog.vtd-lightbox") as HTMLElement).click() })
+        await page.evaluate(() => { (document.querySelector("dialog.vtd-lightbox .vtd-lightbox-stage") as HTMLElement).click() })
+        await afterMotion()
         assertEquals((await state()).open, false)
         // The close button, and again - one shared dialog, so a second and third opening work the same
         await open()
         await page.evaluate(() => { (document.querySelector("dialog.vtd-lightbox .vtd-lightbox-close") as HTMLElement).click() })
+        await afterMotion()
         assertEquals((await state()).open, false)
         await open()
         await page.keyboard.press("Escape")
+        await afterMotion()
         assertEquals((await state()).open, false)
+        // Opened again while it's closing, it stays open
+        await open()
+        await page.evaluate(() => {
+            (document.querySelector("dialog.vtd-lightbox .vtd-lightbox-close") as HTMLElement).click();
+            (document.querySelector("#default-lightbox") as HTMLAnchorElement).click()
+        })
+        await afterMotion()
+        assertEquals((await state()).open, true)
+        await page.keyboard.press("Escape")
+        await afterMotion()
         assertEquals(await page.evaluate(() => document.querySelectorAll("dialog.vtd-lightbox").length), 1)
     })
 
-    itWrap("lightbox zooms in on a click on the picture or the zoom button, looks around by dragging, and opens fitted again", "lightbox", "#default-lightbox", async (_selection: ElementHandle) => {
+    itWrap("lightbox zooms a step at a time, looks around by dragging, and opens fitted again", "lightbox", "#default-lightbox", async (_selection: ElementHandle) => {
+        // What the picture's own transform says: animations toward it don't run in this tab
         const state = () => page.evaluate(() => {
             const dialog = document.querySelector("dialog.vtd-lightbox") as HTMLDialogElement
-            const stage = dialog.querySelector(".vtd-lightbox-stage") as HTMLElement
-            const zoom = dialog.querySelector(".vtd-lightbox-zoom") as HTMLElement
-            return {open: dialog.open, zoomed: dialog.classList.contains("vtd-lightbox-zoomed"), scrolls: stage.scrollWidth > stage.clientWidth,
-                pressed: zoom.getAttribute("aria-pressed"), label: zoom.getAttribute("aria-label"), left: Math.round(stage.scrollLeft)}
+            const [x, y, scale] = (dialog.querySelector("img") as HTMLElement).style.transform.match(/-?[\d.]+/g)!.map(Number)
+            const off = (name: string) => dialog.querySelector(`.vtd-lightbox-zoom-${name}`)!.getAttribute("aria-disabled") === "true"
+            return {x, y, scale: Math.round(scale * 100) / 100, outOff: off("out"), inOff: off("in")}
         })
+        const press = (name: string) => page.evaluate((name: string) => { (document.querySelector(`dialog.vtd-lightbox .vtd-lightbox-${name}`) as HTMLElement).click() }, {args: [name]})
         await page.evaluate(() => { (document.querySelector("#default-lightbox") as HTMLAnchorElement).click() })
-        assertEquals(await state(), {open: true, zoomed: false, scrolls: false, pressed: "false", label: "Zoom in", left: 0})
-        // A click on the picture zooms in: the picture outgrows the screen, and the stage scrolls
-        await page.evaluate(() => {
-            const image = document.querySelector("dialog.vtd-lightbox img") as HTMLImageElement
-            const box = image.getBoundingClientRect()
-            image.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2}))
-        })
-        const zoomed = await state()
-        assertEquals([zoomed.open, zoomed.zoomed, zoomed.scrolls, zoomed.pressed, zoomed.label], [true, true, true, "true", "Zoom out"])
-        // A drag looks around, and the click that ends it doesn't zoom back out
-        const moved = await page.evaluate(() => {
+        const fitted = await state()
+        assertEquals([fitted.scale, fitted.outOff, fitted.inOff], [1, true, false])
+        // A click looks closer at the spot clicked, which stays under the pointer
+        const spot = await page.evaluate(() => {
             const image = document.querySelector("dialog.vtd-lightbox img") as HTMLImageElement
             const stage = document.querySelector("dialog.vtd-lightbox .vtd-lightbox-stage") as HTMLElement
-            const before = stage.scrollLeft
-            const at = (type: string, x: number) => image.dispatchEvent(new PointerEvent(type, {bubbles: true, clientX: x, clientY: 100, buttons: type === "pointerup" ? 0 : 1, pointerType: "mouse"}))
-            at("pointerdown", 200)
-            at("pointermove", 180)
-            at("pointermove", 140)
-            at("pointerup", 140)
-            image.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: 140, clientY: 100}))
-            return stage.scrollLeft - before
+            const at = {x: stage.clientWidth / 2, y: stage.clientHeight / 2}
+            image.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: at.x, clientY: at.y}))
+            return at
         })
-        assertEquals(Math.round(moved), 60)
-        assertEquals((await state()).zoomed, true)
-        // The button zooms back out, and in again
-        await page.evaluate(() => { (document.querySelector("dialog.vtd-lightbox .vtd-lightbox-zoom") as HTMLElement).click() })
-        assertEquals((await state()).zoomed, false)
-        await page.evaluate(() => { (document.querySelector("dialog.vtd-lightbox .vtd-lightbox-zoom") as HTMLElement).click() })
-        assertEquals((await state()).zoomed, true)
+        const clicked = await state()
+        assertEquals([clicked.scale, clicked.outOff], [2, false])
+        assertEquals(Math.round((spot.y - clicked.y) / 2), Math.round(spot.y - fitted.y))
+        // A press catches the picture wherever its motion has got to, and motions don't advance in this tab
+        const arrive = () => page.evaluate(() => { for (const motion of document.querySelector("dialog.vtd-lightbox img")!.getAnimations()) {motion.finish()} })
+        // A drag looks around, and the click that ends it doesn't zoom back out
+        await arrive()
+        await page.evaluate(() => {
+            const image = document.querySelector("dialog.vtd-lightbox img") as HTMLImageElement
+            const at = (type: string, y: number) => image.dispatchEvent(new PointerEvent(type, {bubbles: true, clientX: 200, clientY: y, buttons: type === "pointerup" ? 0 : 1, pointerType: "mouse"}))
+            at("pointerdown", 100)
+            at("pointermove", 95)
+            at("pointermove", 80)
+        })
+        assertEquals(Math.round((await state()).y - clicked.y), -20)
+        await page.evaluate(() => {
+            const image = document.querySelector("dialog.vtd-lightbox img") as HTMLImageElement
+            image.dispatchEvent(new PointerEvent("pointerup", {bubbles: true, clientX: 200, clientY: 80, pointerType: "mouse"}))
+            image.dispatchEvent(new MouseEvent("click", {bubbles: true, clientX: 200, clientY: 80}))
+        })
+        assertEquals((await state()).scale, 2)
+        // The buttons and the keys go a step at a time, each stopping at its end
+        await press("zoom-out")
+        assertEquals((await state()).scale, 1.33)
+        await press("zoom-out")
+        assertEquals([(await state()).scale, (await state()).outOff], [1, true])
+        await page.keyboard.press("+")
+        assertEquals((await state()).scale, 1.5)
+        for (let i = 0; i < 8; i++) {await press("zoom-in")}
+        assertEquals((await state()).inOff, true)
+        // Two fingers apart look closer, and together past fitted spring back to it
+        await page.keyboard.press("0")
+        const pinch = (from: number, to: number) => page.evaluate((from: number, to: number) => {
+            const image = document.querySelector("dialog.vtd-lightbox img") as HTMLImageElement
+            const at = (type: string, id: number, x: number) => image.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: id, clientX: x, clientY: 100, pointerType: "touch"}))
+            at("pointerdown", 1, 200 - from / 2)
+            at("pointerdown", 2, 200 + from / 2)
+            at("pointermove", 1, 200 - to / 2)
+            at("pointermove", 2, 200 + to / 2)
+            at("pointerup", 1, 200 - to / 2)
+            at("pointerup", 2, 200 + to / 2)
+        }, {args: [from, to]})
+        await arrive()
+        await pinch(40, 100)
+        assertEquals((await state()).scale, 2.5)
+        await arrive()
+        await pinch(100, 20)
+        assertEquals((await state()).scale, 1)
         // Closed while zoomed, it opens fitted next time
+        await press("zoom-in")
         await page.keyboard.press("Escape")
+        await afterMotion()
         await page.evaluate(() => { (document.querySelector("#default-lightbox") as HTMLAnchorElement).click() })
-        assertEquals((await state()).zoomed, false)
+        assertEquals(await state(), fitted)
         await page.keyboard.press("Escape")
+        await afterMotion()
     })
 
     itWrap("lightbox leaves a click asking for a new tab to the browser", "lightbox", "#default-lightbox", async (_selection: ElementHandle) => {
@@ -1556,29 +1607,21 @@ describe('basic component rendering', () => {
     })
 
     itWrap("data-table takes a row's listeners with it as it sorts, pages and searches", "data-table", "#popconfirm-data-table", async (_selection: ElementHandle) => {
-        const state = await page.evaluate(async () => {
-            const wait = () => new Promise(resolve => setTimeout(resolve, 30))
-            const table = document.querySelector("#showcase-theme-light #popconfirm-data-table") as HTMLElement
-            // One click listener a Popconfirm: what's on the page, against what's listening
-            const extra = () => (globalThis as unknown as {__documentListeners: () => Record<string, number>}).__documentListeners().click - document.querySelectorAll(".vtd-popconfirm").length
-            const baseline = extra()
-            const sort = () => (table.querySelectorAll(".vtd-data-table-sort-button")[1] as HTMLElement).click()
-            const next = () => {
-                const buttons = table.querySelectorAll(".vtd-pagination button")
-                ;(buttons[buttons.length - 1] as HTMLElement).click()
-            }
-            for (let i = 0; i < 5; i++) {sort(); await wait()}
-            next(); await wait()
-            next(); await wait()
-            const search = table.querySelector("input") as HTMLInputElement
-            for (const query of ["a", "al", "a", ""]) {
-                search.value = query
-                search.dispatchEvent(new Event("input", {bubbles: true}))
-                await wait()
-            }
-            return {left: extra() - baseline}
-        })
-        assertEquals(state, {left: 0})
+        // Each step is a short evaluate with the waiting done here: the browser slows the timers of
+        // the suite's tab once it has run a while, and a dozen of them outlast Astral's evaluate deadline
+        const act = async (js: string) => {
+            await page.evaluate(`(() => { const table = document.querySelector("#showcase-theme-light #popconfirm-data-table"); ${js} })()`)
+            await new Promise(resolve => setTimeout(resolve, 30))
+        }
+        // One click listener a Popconfirm: what's on the page, against what's listening
+        const extra = () => page.evaluate(`globalThis.__documentListeners().click - document.querySelectorAll(".vtd-popconfirm").length`) as Promise<number>
+        const baseline = await extra()
+        for (let i = 0; i < 5; i++) {await act(`table.querySelectorAll(".vtd-data-table-sort-button")[1].click()`)}
+        for (let i = 0; i < 2; i++) {await act(`[...table.querySelectorAll(".vtd-pagination button")].at(-1).click()`)}
+        for (const query of ["a", "al", "a", ""]) {
+            await act(`const search = table.querySelector("input"); search.value = ${JSON.stringify(query)}; search.dispatchEvent(new Event("input", {bubbles: true}))`)
+        }
+        assertEquals(await extra() - baseline, 0)
     })
 
     itWrap("components mount what they put on the page and unmount what they take off, and a one-page table hides what a search leaves out", "mount-aware", "#mount-aware", async (_selection: ElementHandle) => {

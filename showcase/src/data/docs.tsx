@@ -181,7 +181,7 @@ const descriptions: Record<string, string> = {
     Modal: "A centered dialog over the page, wrapping a native <dialog>, with confirm/cancel actions built in.",
     Drawer: "A panel that slides in from a viewport edge over the page, for side/top/bottom-anchored content.",
     Popover: "A click-triggered bubble of rich content anchored to its trigger - can wrap a real Button, unlike Menu.",
-    Lightbox: "A picture looked at closely without leaving the page: a click on its thumbnail shows it as large as the screen allows over a dark backdrop, and the close button, Escape or a click beside it closes it. A click on the picture, or the zoom button, zooms in to look closer - drag, scroll or swipe to look around - and again zooms back out. openLightbox() does the same for a link already in the page.",
+    Lightbox: "A picture looked at closely without leaving the page: a click on its thumbnail shows it as large as the screen allows over a dark backdrop, and the close button, Escape or a click beside it closes it. The picture grows from its thumbnail and goes back to it. A click looks closer at that spot and another shows all of it again; the zoom buttons, + and -, or a pinch go as close as wanted, a little at a time; a drag, a scroll, a swipe or the arrow keys look around. openLightbox() does the same for a link already in the page.",
     Popconfirm: "An inline \"are you sure?\" bubble for confirming a destructive action without the weight of a full Modal.",
     ContextMenu: "Opens a themed menu at the cursor position on right-click, in place of the browser's native context menu.",
     Command: "A searchable command-palette overlay with keyboard navigation, built on a native <dialog>.",
@@ -305,7 +305,7 @@ const methodDocs: Record<string, MethodDoc[]> = {
         {name: "reveal(key)", description: "Opens a node and every ancestor above it, so it is actually on screen. The one to use for a search match - setOpen alone leaves a closed ancestor hiding it."},
     ],
     Lightbox: [
-        {name: "openLightbox({src, alt?, closeLabel?, zoomInLabel?, zoomOutLabel?})", description: "A function, not a method: shows a picture in the lightbox from code - for a page whose picture links are already in the document, such as server-rendered markup. Every Lightbox on the page shares one dialog."},
+        {name: "openLightbox({src, alt?, closeLabel?, zoomInLabel?, zoomOutLabel?, from?})", description: "A function, not a method: shows a picture in the lightbox from code - for a page whose picture links are already in the document, such as server-rendered markup. from is the thumbnail, which the picture grows from and goes back to. Every Lightbox on the page shares one dialog."},
         {name: "isPlainClick(event)", description: "A function: true for a plain left click, false when the click asks for a new tab or window. A link that routes client-side or calls openLightbox itself should leave the other clicks to the browser, as Link, NavLink, Menu and Button do."},
     ],
     Modal: [
@@ -694,8 +694,8 @@ const themeOptionDefinitions: Record<string, TypeDoc> = {
         description: "The Lightbox's zoom and close controls.",
         fields: [
             {name: "closeSymbol", type: "ThemeSymbol", defaultValue: "CommonThemeOptions.closeSymbol", description: "Content of the corner close button."},
-            {name: "zoomInSymbol", type: "ThemeSymbol", defaultValue: "Glyphs.zoomIn, a magnifying glass with a plus", description: "Content of the zoom button while the picture fits the screen. Only the lightbox draws this, so it stays local."},
-            {name: "zoomOutSymbol", type: "ThemeSymbol", defaultValue: "Glyphs.zoomOut, the glass with a minus", description: "Content of the zoom button while the picture is zoomed in."},
+            {name: "zoomInSymbol", type: "ThemeSymbol", defaultValue: "Glyphs.zoomIn, a magnifying glass with a plus", description: "Content of the zoom in button. Only the lightbox draws this, so it stays local."},
+            {name: "zoomOutSymbol", type: "ThemeSymbol", defaultValue: "Glyphs.zoomOut, the glass with a minus", description: "Content of the zoom out button."},
         ],
     },
     DrawerThemeOptions: {
@@ -993,8 +993,8 @@ const attrTables: Record<string, AttrDoc[]> = {
         {name: "src", type: "string", required: true, description: "The picture to show - also the link's address, so a click asking for a new tab opens it there."},
         {name: "alt", type: "string", description: "The picture's alternative text, in the lightbox."},
         {name: "closeLabel", type: "string", description: "Accessible name for the close button, which shows only LightboxThemeOptions.closeSymbol."},
-        {name: "zoomInLabel", type: "string", description: "Accessible name for the zoom button while the picture fits the screen."},
-        {name: "zoomOutLabel", type: "string", description: "Accessible name for the zoom button while the picture is zoomed in."},
+        {name: "zoomInLabel", type: "string", description: "Accessible name for the zoom in button."},
+        {name: "zoomOutLabel", type: "string", description: "Accessible name for the zoom out button."},
     ],
     Popover: [
         {name: "trigger", type: "RenderableElements", required: true, description: "Content that opens the popover when clicked - can be a real Button."},
