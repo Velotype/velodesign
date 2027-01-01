@@ -1607,29 +1607,21 @@ describe('basic component rendering', () => {
     })
 
     itWrap("data-table takes a row's listeners with it as it sorts, pages and searches", "data-table", "#popconfirm-data-table", async (_selection: ElementHandle) => {
-        const state = await page.evaluate(async () => {
-            const wait = () => new Promise(resolve => setTimeout(resolve, 30))
-            const table = document.querySelector("#showcase-theme-light #popconfirm-data-table") as HTMLElement
-            // One click listener a Popconfirm: what's on the page, against what's listening
-            const extra = () => (globalThis as unknown as {__documentListeners: () => Record<string, number>}).__documentListeners().click - document.querySelectorAll(".vtd-popconfirm").length
-            const baseline = extra()
-            const sort = () => (table.querySelectorAll(".vtd-data-table-sort-button")[1] as HTMLElement).click()
-            const next = () => {
-                const buttons = table.querySelectorAll(".vtd-pagination button")
-                ;(buttons[buttons.length - 1] as HTMLElement).click()
-            }
-            for (let i = 0; i < 5; i++) {sort(); await wait()}
-            next(); await wait()
-            next(); await wait()
-            const search = table.querySelector("input") as HTMLInputElement
-            for (const query of ["a", "al", "a", ""]) {
-                search.value = query
-                search.dispatchEvent(new Event("input", {bubbles: true}))
-                await wait()
-            }
-            return {left: extra() - baseline}
-        })
-        assertEquals(state, {left: 0})
+        // Each step is a short evaluate with the waiting done here: the browser slows the timers of
+        // the suite's tab once it has run a while, and a dozen of them outlast Astral's evaluate deadline
+        const act = async (js: string) => {
+            await page.evaluate(`(() => { const table = document.querySelector("#showcase-theme-light #popconfirm-data-table"); ${js} })()`)
+            await new Promise(resolve => setTimeout(resolve, 30))
+        }
+        // One click listener a Popconfirm: what's on the page, against what's listening
+        const extra = () => page.evaluate(`globalThis.__documentListeners().click - document.querySelectorAll(".vtd-popconfirm").length`) as Promise<number>
+        const baseline = await extra()
+        for (let i = 0; i < 5; i++) {await act(`table.querySelectorAll(".vtd-data-table-sort-button")[1].click()`)}
+        for (let i = 0; i < 2; i++) {await act(`[...table.querySelectorAll(".vtd-pagination button")].at(-1).click()`)}
+        for (const query of ["a", "al", "a", ""]) {
+            await act(`const search = table.querySelector("input"); search.value = ${JSON.stringify(query)}; search.dispatchEvent(new Event("input", {bubbles: true}))`)
+        }
+        assertEquals(await extra() - baseline, 0)
     })
 
     itWrap("components mount what they put on the page and unmount what they take off, and a one-page table hides what a search leaves out", "mount-aware", "#mount-aware", async (_selection: ElementHandle) => {
